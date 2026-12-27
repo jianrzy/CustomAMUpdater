@@ -107,25 +107,22 @@ bool isUrlReachable(const std::wstring& url) {
 }
 
 bool IsProcessRunning(const std::string& processName) {
-    std::string command = "tasklist | findstr /I \"" + processName + "\"";
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) return false;
 
-    FILE* pipe = _popen(command.c_str(), "r");
-    if (!pipe) {
-        std::cerr << "Failed to run command.\n";
-        return false;
-    }
+    const std::wstring target(processName.begin(), processName.end());
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
 
-    char buffer[512];
     bool found = false;
-
-    while (fgets(buffer, sizeof(buffer), pipe)) {
-        if (strstr(buffer, processName.c_str())) {
+    for (BOOL ok = Process32FirstW(snapshot, &entry); ok; ok = Process32NextW(snapshot, &entry)) {
+        if (_wcsicmp(entry.szExeFile, target.c_str()) == 0) {
             found = true;
             break;
         }
     }
 
-    _pclose(pipe);
+    CloseHandle(snapshot);
     return found;
 }
 

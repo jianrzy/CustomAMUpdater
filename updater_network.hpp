@@ -194,13 +194,17 @@ private:
 
 		content_strings.push(outputNetworkStringA("ALL.Net Authentication", "In Progress"));
 
-		bool isAMAuthdExist = std::filesystem::exists("./AMAuthd.exe");
-		bool isIAuthDllExist = std::filesystem::exists("./iauthdll.dll");
-		bool isMuchaCDExist = std::filesystem::exists("./MuchaBin/muchacd.exe");
-		bool isRunning = IsProcessRunning("AMAuthd.exe") && IsProcessRunning("muchacd.exe");
+		std::string missing;
+		for (const char* file : { "./AMAuthd.exe", "./iauthdll.dll", "./MuchaBin/muchacd.exe" }) {
+			if (!std::filesystem::exists(file)) missing += std::string(" [no file ") + file + "]";
+		}
+		for (const char* process : { "AMAuthd.exe", "muchacd.exe" }) {
+			if (!IsProcessRunning(process)) missing += std::string(" [not running ") + process + "]";
+		}
 
-		if (!(isAMAuthdExist && isIAuthDllExist && isMuchaCDExist && isRunning)) {
+		if (!missing.empty()) {
 			content_strings.overwriteLatest(outputNetworkStringA("ALL.Net Authentication", "FAILURE"));
+			content_strings.push("Check failed:" + missing);
 			terminateErrorSession("AMAuthd disconnected");
 		}
 		else {
