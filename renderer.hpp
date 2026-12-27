@@ -86,10 +86,15 @@ void initResource() {
     rotation_mutex = SDL_CreateMutex();
     loading_thread = SDL_CreateThread(loadingThreadFunction, "LoadingThread", NULL);
 
-    // Font
-    font_title = TTF_OpenFont("./msgothic.ttf", 19);
-    font_content = TTF_OpenFont("./msgothic.ttf", 11);
-    font_downloadProgress = TTF_OpenFont("./msgothic.ttf", 14);
+    // Font: use ./msgothic.ttf if present, otherwise the copy installed with Windows
+    std::string font_path = "./msgothic.ttf";
+    if (!SDL_GetPathInfo(font_path.c_str(), nullptr)) {
+        const char* windir = SDL_getenv("WINDIR");
+        font_path = std::string(windir ? windir : "C:/Windows") + "/Fonts/msgothic.ttc";
+    }
+    font_title = TTF_OpenFont(font_path.c_str(), 19);
+    font_content = TTF_OpenFont(font_path.c_str(), 11);
+    font_downloadProgress = TTF_OpenFont(font_path.c_str(), 14);
     TTF_SetFontStyle(font_title, TTF_STYLE_BOLD);
     TTF_SetFontStyle(font_content, TTF_STYLE_BOLD);
     TTF_SetFontStyle(font_downloadProgress, TTF_STYLE_NORMAL);
