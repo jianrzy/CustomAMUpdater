@@ -57,6 +57,25 @@ int AMConfig_GetCountdown() {
 	return std::stoi(countdown_time);
 }
 
+// Titles saved as Shift-JIS are converted to UTF-8, which SDL_ttf expects.
+std::string AMConfig_ToUtf8(const std::string& text) {
+	// Already valid UTF-8 (including plain ASCII): keep as is
+	if (text.empty() || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.c_str(), -1, nullptr, 0) > 0)
+		return text;
+
+	int wideLen = MultiByteToWideChar(932, 0, text.c_str(), -1, nullptr, 0);
+	if (wideLen <= 0) return text;
+	std::wstring wide(wideLen, L'\0');
+	MultiByteToWideChar(932, 0, text.c_str(), -1, wide.data(), wideLen);
+
+	int utf8Len = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, nullptr, 0, nullptr, nullptr);
+	if (utf8Len <= 0) return text;
+	std::string utf8(utf8Len, '\0');
+	WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, utf8.data(), utf8Len, nullptr, nullptr);
+	utf8.resize(utf8Len - 1); // drop the terminating null
+	return utf8;
+}
+
 std::string AMConfig_GetGameTitle() {
 
 	const char* title = AMConfig.GetValue("AMUpdaterConfig", "amucfg-title", "NO GAME");
@@ -65,7 +84,7 @@ std::string AMConfig_GetGameTitle() {
 	AMConfigDebugStringA(title);
 #endif // _DEBUG
 
-	return title;
+	return AMConfig_ToUtf8(title);
 }
 
 std::string AMConfig_GetGameCD() {
