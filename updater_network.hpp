@@ -146,7 +146,7 @@ private:
 
 	void getHops() {
 		content_strings.push(outputNetworkStringA("Get Hops", "In Progress"));
-		bool serverNotAvail = server_url.find_last_of("error") == std::string::npos;
+		bool serverNotAvail = server_url.empty() || server_url == "error";
 		if (serverNotAvail) {
 			terminateErrorSession("ALL.NET AIP Name resolution failed");
 		}
